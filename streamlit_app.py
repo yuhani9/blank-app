@@ -93,38 +93,13 @@ for t in todos:
                 st.error("削除に失敗")
                 st.code(str(e))
 
-    # チェック状態が変わったら UPDATE（with の外！）
-    if new_done != bool(t["is_done"]):
-
-
-    # タスク表示
-    with col2:
-        if new_done:
-            st.write(f"~~{t['task']}~~")
-        else:
-            st.write(t["task"])
-
-    # 削除ボタン
-    with col3:
-        if st.button("削除", key=f"del_{t['id']}"):
-            try:
-                supabase.table("todos").delete().eq("id", t["id"]).execute()
-                st.rerun()
-            except APIError as e:
-                st.error("削除に失敗")
-                st.code(str(e))
-
-
     # チェック状態が変わったら UPDATE
-       if new_done != bool(t["is_done"]):
+    if new_done != bool(t["is_done"]):
         try:
-            supabase.table("todos").update({"is_done": new_done}).eq("id", t["id"]).execute()
+            supabase.table("todos").update(
+                {"is_done": new_done}
+            ).eq("id", t["id"]).execute()
             st.rerun()
         except APIError as e:
             st.error("更新に失敗")
             st.code(str(e))
-            
-        if getattr(up_res, "error", None):
-            st.error(f"更新に失敗: {up_res.error}")
-        else:
-            st.rerun()
