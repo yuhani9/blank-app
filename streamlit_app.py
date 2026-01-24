@@ -11,9 +11,9 @@ def get_supabase():
     # Streamlit公式チュートリアルの secrets 構造に合わせる
     # [connections.supabase] SUPABASE_URL / SUPABASE_KEY を読む
     cfg = st.secrets["connections"]["supabase"]
-    st.write("URL:", cfg["SUPABASE_URL"])
-    st.write("KEY length:", len(cfg["SUPABASE_KEY"]))
-    return create_client(url, key)
+    supabase_url = cfg["SUPABASE_URL"]
+    supabase_key = cfg["SUPABASE_KEY"]
+    return create_client(supabase_url, supabase_key)
 
 supabase = get_supabase()
 
