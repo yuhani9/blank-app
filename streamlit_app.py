@@ -1,5 +1,7 @@
 import streamlit as st
 from supabase import create_client
+from postgrest.exceptions import APIError
+
 
 st.set_page_config(page_title="Supabase Todo", page_icon="✅", layout="centered")
 
@@ -27,30 +29,33 @@ with st.form("add_todo", clear_on_submit=True):
         if not task.strip():
             st.warning("タスクが空です。")
         else:
-            res = supabase.table("todos").insert({"task": task.strip()}).execute()
-            # エラー時は res に error が入ることがある
-            if getattr(res, "error", None):
-                st.error(f"追加に失敗: {res.error}")
-            else:
+            try:
+                supabase.table("todos").insert({"task": task.strip()}).execute()
                 st.success("追加しました")
                 st.rerun()
+            except APIError as e:
+                st.error("追加に失敗")
+                st.code(str(e))
+
 
 st.divider()
 
 # --- 一覧取得 ---
-res = (
-    supabase
-    .table("todos")
-    .select("id, task, is_done, created_at")
-    .order("created_at", desc=True)
-    .execute()
-)
-
-if getattr(res, "error", None):
-    st.error(f"読み込みに失敗: {res.error}")
+try:
+    res = (
+        supabase
+        .table("todos")
+        .select("id, task, is_done, created_at")
+        .order("created_at", desc=True)
+        .execute()
+    )
+except APIError as e:
+    st.error("Supabase APIError（ここが本当の原因）")
+    st.code(str(e))
     st.stop()
 
 todos = res.data or []
+
 
 if not todos:
     st.info("まだタスクがありません。上で追加してみてください。")
@@ -81,21 +86,23 @@ for t in todos:
     # 削除ボタン
     with col3:
         if st.button("削除", key=f"del_{t['id']}"):
-            del_res = supabase.table("todos").delete().eq("id", t["id"]).execute()
-            if getattr(del_res, "error", None):
-                st.error(f"削除に失敗: {del_res.error}")
-            else:
+            try:
+                supabase.table("todos").delete().eq("id", t["id"]).execute()
                 st.rerun()
+            except APIError as e:
+                st.error("削除に失敗")
+                st.code(str(e))
+
 
     # チェック状態が変わったら UPDATE
-    if new_done != bool(t["is_done"]):
-        up_res = (
-            supabase
-            .table("todos")
-            .update({"is_done": new_done})
-            .eq("id", t["id"])
-            .execute()
-        )
+       if new_done != bool(t["is_done"]):
+        try:
+            supabase.table("todos").update({"is_done": new_done}).eq("id", t["id"]).execute()
+            st.rerun()
+        except APIError as e:
+            st.error("更新に失敗")
+            st.code(str(e))
+            
         if getattr(up_res, "error", None):
             st.error(f"更新に失敗: {up_res.error}")
         else:
