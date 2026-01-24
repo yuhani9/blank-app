@@ -4,6 +4,11 @@ from supabase import create_client
 st.set_page_config(page_title="Supabase Todo", page_icon="✅", layout="centered")
 
 @st.cache_resource
+
+cfg = st.secrets["connections"]["supabase"]
+st.write("URL:", cfg["SUPABASE_URL"])
+st.write("KEY length:", len(cfg["SUPABASE_KEY"]))
+
 def get_supabase():
     # Streamlit公式チュートリアルの secrets 構造に合わせる
     # [connections.supabase] SUPABASE_URL / SUPABASE_KEY を読む
